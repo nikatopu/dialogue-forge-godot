@@ -146,7 +146,7 @@ godot --headless -s tests/run_sample.gd   # the sample scene
 
 - [Dialogue Forge editor](https://dialogueforge.org): free, in the browser
 - [Guide: branching dialogue in Godot 4](https://dialogueforge.org/guides/godot)
-- [Export format and JSON Schema](https://dialogueforge.org/how-to-use#export-format)
+- [Export format and JSON Schema](https://dialogueforge.org/how-to-use#json-format)
 - [Runtime spec](https://github.com/nikatopu/dialogue-forge/blob/main/runtime-spec/README.md)
 - [Dialogue Forge for Unity](https://github.com/nikatopu/dialogue-forge-unity) and [for the web](https://github.com/nikatopu/dialogue-forge/tree/main/packages/dialogue-forge) (npm: `dialogue-forge`)
 - [Questions and showcase: GitHub Discussions](https://github.com/nikatopu/dialogue-forge/discussions)

@@ -408,7 +408,7 @@ func _present_line(node_id: String, d: Dictionary) -> void:
 	line.node_id = node_id
 	line.character_id = _text(d.get("characterId"))
 	var character: Dictionary = _characters.get(line.character_id, {}) if line.character_id != "" else {}
-	line.speaker = _text(character.get("name")) if not character.is_empty() else _text(d.get("name"))
+	line.speaker = String(character["name"]) if Logic.is_text(character.get("name")) else _text(d.get("name"))
 	line.text = Logic.interpolate(_text(d.get("dialogue")), _interpolation_values())
 	line.emotion = _text(d.get("emotion"))
 	line.portrait = _resolve_portrait(character, _text(d.get("portrait")), line.emotion)

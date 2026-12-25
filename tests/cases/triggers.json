@@ -1,0 +1,250 @@
+{
+  "title": "Triggers and their timing",
+  "about": "immediate, beforeNext and afterNext, what happens at the end, and the fallbacks for old files (spec §4).",
+  "cases": [
+    {
+      "name": "An immediate trigger fires when it is reached",
+      "project": {
+        "version": "1.6.0",
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "t", "type": "action", "data": { "actionType": "trigger", "label": "Music", "event": "PlayMusic", "params": { "track": "battle", "volume": "0.8" }, "executionMode": "immediate" } },
+          { "id": "a", "type": "character", "data": { "name": "Guard", "dialogue": "Halt!" } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "t", "data": { "optionText": "" } },
+          { "id": "e2", "source": "t", "target": "a", "data": { "optionText": "" } }
+        ]
+      },
+      "input": ["continue"],
+      "expect": [
+        { "event": "trigger", "node": "t", "name": "PlayMusic", "params": { "track": "battle", "volume": "0.8" }, "mode": "immediate" },
+        { "event": "line", "node": "a" },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "beforeNext waits for the next line and fires just before it",
+      "project": {
+        "version": "1.6.0",
+        "variables": [{ "id": "v-x", "name": "x", "type": "number", "defaultValue": 0 }],
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "t", "type": "action", "data": { "actionType": "trigger", "label": "Cam", "event": "FocusCamera", "params": {}, "executionMode": "beforeNext" } },
+          { "id": "set", "type": "action", "data": { "actionType": "setVariable", "label": "x = 1", "variableAction": { "variableId": "v-x", "operation": "set", "value": 1 } } },
+          { "id": "a", "type": "character", "data": { "name": "Ann", "dialogue": "Look at me." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "t", "data": { "optionText": "" } },
+          { "id": "e2", "source": "t", "target": "set", "data": { "optionText": "" } },
+          { "id": "e3", "source": "set", "target": "a", "data": { "optionText": "" } }
+        ]
+      },
+      "input": ["continue"],
+      "expect": [
+        { "event": "variable", "name": "x", "value": 1 },
+        { "event": "trigger", "node": "t", "name": "FocusCamera", "mode": "beforeNext" },
+        { "event": "line", "node": "a" },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "afterNext fires when the player moves past the next line",
+      "project": {
+        "version": "1.6.0",
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "t", "type": "action", "data": { "actionType": "trigger", "label": "Door", "event": "OpenDoor", "params": { "door": "gate" }, "executionMode": "afterNext" } },
+          { "id": "a", "type": "character", "data": { "name": "Guard", "dialogue": "I'll open the gate." } },
+          { "id": "b", "type": "character", "data": { "name": "Guard", "dialogue": "Go on." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "t", "data": { "optionText": "" } },
+          { "id": "e2", "source": "t", "target": "a", "data": { "optionText": "" } },
+          { "id": "e3", "source": "a", "target": "b", "data": { "optionText": "" } }
+        ]
+      },
+      "input": ["continue", "continue"],
+      "expect": [
+        { "event": "line", "node": "a" },
+        { "event": "trigger", "node": "t", "name": "OpenDoor", "params": { "door": "gate" }, "mode": "afterNext" },
+        { "event": "line", "node": "b" },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "afterNext on a line with choices fires when a choice is picked, before what the choice leads to",
+      "project": {
+        "version": "1.6.0",
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "t", "type": "action", "data": { "actionType": "trigger", "label": "Done talking", "event": "StopTalking", "params": {}, "executionMode": "afterNext" } },
+          { "id": "q", "type": "character", "data": { "name": "Ann", "dialogue": "Well?" } },
+          { "id": "t2", "type": "action", "data": { "actionType": "trigger", "label": "Wave", "event": "Wave", "params": {}, "executionMode": "immediate" } },
+          { "id": "a", "type": "character", "data": { "name": "Ann", "dialogue": "Bye." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "t", "data": { "optionText": "" } },
+          { "id": "e2", "source": "t", "target": "q", "data": { "optionText": "" } },
+          { "id": "e3", "source": "q", "target": "t2", "data": { "optionText": "Goodbye" } },
+          { "id": "e4", "source": "t2", "target": "a", "data": { "optionText": "" } }
+        ]
+      },
+      "input": [0, "continue"],
+      "expect": [
+        { "event": "line", "node": "q" },
+        { "event": "trigger", "name": "StopTalking" },
+        { "event": "trigger", "name": "Wave" },
+        { "event": "line", "node": "a" },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "An afterNext trigger reached after a line waits for the line after that",
+      "project": {
+        "version": "1.6.0",
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "t1", "type": "action", "data": { "actionType": "trigger", "label": "One", "event": "One", "params": {}, "executionMode": "afterNext" } },
+          { "id": "a", "type": "character", "data": { "name": "Ann", "dialogue": "A." } },
+          { "id": "t2", "type": "action", "data": { "actionType": "trigger", "label": "Two", "event": "Two", "params": {}, "executionMode": "afterNext" } },
+          { "id": "b", "type": "character", "data": { "name": "Ann", "dialogue": "B." } },
+          { "id": "c", "type": "character", "data": { "name": "Ann", "dialogue": "C." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "t1", "data": { "optionText": "" } },
+          { "id": "e2", "source": "t1", "target": "a", "data": { "optionText": "" } },
+          { "id": "e3", "source": "a", "target": "t2", "data": { "optionText": "" } },
+          { "id": "e4", "source": "t2", "target": "b", "data": { "optionText": "" } },
+          { "id": "e5", "source": "b", "target": "c", "data": { "optionText": "" } }
+        ]
+      },
+      "input": ["continue", "continue", "continue"],
+      "expect": [
+        { "event": "line", "node": "a" },
+        { "event": "trigger", "name": "One" },
+        { "event": "line", "node": "b" },
+        { "event": "trigger", "name": "Two" },
+        { "event": "line", "node": "c" },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "beforeNext doesn't fire at a choices step: it waits for a line",
+      "project": {
+        "version": "1.6.0",
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "t", "type": "action", "data": { "actionType": "trigger", "label": "Cue", "event": "Cue", "params": {}, "executionMode": "beforeNext" } },
+          { "id": "br", "type": "action", "data": { "actionType": "branch", "label": "Choice" } },
+          { "id": "a", "type": "character", "data": { "name": "Ann", "dialogue": "A." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "t", "data": { "optionText": "" } },
+          { "id": "e2", "source": "t", "target": "br", "data": { "optionText": "" } },
+          { "id": "e3", "source": "br", "target": "a", "data": { "optionText": "A" } }
+        ]
+      },
+      "input": [0, "continue"],
+      "expect": [
+        { "event": "choices", "node": "br" },
+        { "event": "trigger", "name": "Cue", "mode": "beforeNext" },
+        { "event": "line", "node": "a" },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "Triggers still waiting when the dialogue ends fire before the end, in the order they were reached",
+      "project": {
+        "version": "1.6.0",
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "a", "type": "character", "data": { "name": "Hero", "dialogue": "Draw your weapon!" } },
+          { "id": "t1", "type": "action", "data": { "actionType": "trigger", "label": "Anim", "event": "PlayAnimation", "params": { "clip": "attack" }, "executionMode": "afterNext" } },
+          { "id": "t2", "type": "action", "data": { "actionType": "trigger", "label": "Sound", "event": "PlaySound", "params": {}, "executionMode": "beforeNext" } },
+          { "id": "end", "type": "action", "data": { "actionType": "end", "label": "End" } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "a", "data": { "optionText": "" } },
+          { "id": "e2", "source": "a", "target": "t1", "data": { "optionText": "" } },
+          { "id": "e3", "source": "t1", "target": "t2", "data": { "optionText": "" } },
+          { "id": "e4", "source": "t2", "target": "end", "data": { "optionText": "" } }
+        ]
+      },
+      "input": ["continue"],
+      "expect": [
+        { "event": "line", "node": "a" },
+        { "event": "trigger", "name": "PlayAnimation", "mode": "afterNext" },
+        { "event": "trigger", "name": "PlaySound", "mode": "beforeNext" },
+        { "event": "end", "node": "end" }
+      ]
+    },
+    {
+      "name": "An afterNext trigger on the last line fires when the player leaves it, before the end",
+      "project": {
+        "version": "1.6.0",
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "t", "type": "action", "data": { "actionType": "trigger", "label": "Fade", "event": "FadeOut", "params": {}, "executionMode": "afterNext" } },
+          { "id": "a", "type": "character", "data": { "name": "Ann", "dialogue": "The end." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "t", "data": { "optionText": "" } },
+          { "id": "e2", "source": "t", "target": "a", "data": { "optionText": "" } }
+        ]
+      },
+      "input": ["continue"],
+      "expect": [
+        { "event": "line", "node": "a" },
+        { "event": "trigger", "name": "FadeOut" },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "A trigger with no event name uses its label, and one with no timing fires immediately",
+      "project": {
+        "version": "1.3.2",
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "t", "type": "action", "data": { "actionType": "trigger", "label": "OldStyleEvent" } },
+          { "id": "a", "type": "character", "data": { "name": "Ann", "dialogue": "A." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "t", "data": { "optionText": "" } },
+          { "id": "e2", "source": "t", "target": "a", "data": { "optionText": "" } }
+        ]
+      },
+      "input": ["continue"],
+      "expect": [
+        { "event": "trigger", "node": "t", "name": "OldStyleEvent", "params": {}, "mode": "immediate" },
+        { "event": "line", "node": "a" },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "start() again drops triggers left waiting from the last run",
+      "project": {
+        "version": "1.6.0",
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "a", "type": "character", "data": { "name": "Ann", "dialogue": "A." } },
+          { "id": "t", "type": "action", "data": { "actionType": "trigger", "label": "Late", "event": "Late", "params": {}, "executionMode": "afterNext" } },
+          { "id": "b", "type": "character", "data": { "name": "Ann", "dialogue": "B." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "a", "data": { "optionText": "" } },
+          { "id": "e2", "source": "a", "target": "t", "data": { "optionText": "" } },
+          { "id": "e3", "source": "t", "target": "b", "data": { "optionText": "" } }
+        ]
+      },
+      "runs": 2,
+      "input": ["continue"],
+      "expect": [
+        { "event": "line", "node": "a" },
+        { "event": "line", "node": "b" },
+        { "event": "line", "node": "a" },
+        { "event": "line", "node": "b" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "title": "The demo project",
+  "about": "The editor's demo project (fixtures/demo.forge.json), played end to end. Every runtime's sample scene plays this file.",
+  "cases": [
+    {
+      "name": "Main Story: refuse the Elder",
+      "projectFile": "../fixtures/demo.forge.json",
+      "input": ["continue", 1, "continue", "continue"],
+      "expect": [
+        { "event": "line", "node": "char-hero", "speaker": "Hero", "text": "Welcome, Hero! I've been wandering these ruins for hours. There must be something worth finding here.", "emotion": "neutral", "choices": [] },
+        {
+          "event": "line", "node": "char-elder", "speaker": "Elder Voss", "emotion": "surprised",
+          "choices": [
+            { "text": "I'm ready. Tell me more.", "available": true, "edge": "e-branch-accept", "target": "char-accept" },
+            { "text": "I don't need your guidance.", "available": true, "edge": "e-branch-refuse", "target": "char-refuse" }
+          ]
+        },
+        { "event": "line", "node": "char-refuse", "speaker": "Hero", "emotion": "angry" },
+        { "event": "line", "node": "char-elder-2", "speaker": "Elder Voss", "text": "As you wish, wanderer. But the ruins have a way of humbling the proud." },
+        { "event": "end", "node": "act-end-1" }
+      ],
+      "expectVariables": { "questActive": false, "playerCourage": 5 }
+    },
+    {
+      "name": "Main Story: accept, loop back through the Jump, then refuse",
+      "projectFile": "../fixtures/demo.forge.json",
+      "variables": { "playerName": "Mira" },
+      "input": ["continue", 0, "continue", "continue", 1, "continue", "continue"],
+      "expect": [
+        { "event": "line", "node": "char-hero", "text": "Welcome, Mira! I've been wandering these ruins for hours. There must be something worth finding here." },
+        { "event": "line", "node": "char-elder" },
+        { "event": "line", "node": "char-accept", "text": "Tell me everything you know, Elder. I'm ready for whatever waits ahead." },
+        { "event": "variable", "name": "questActive", "value": true, "previous": false },
+        { "event": "line", "node": "char-hero" },
+        { "event": "trigger", "node": "act-trigger-1", "name": "QuestStarted", "params": { "questId": "shard_of_dawn" }, "mode": "afterNext" },
+        { "event": "line", "node": "char-elder" },
+        { "event": "line", "node": "char-refuse" },
+        { "event": "line", "node": "char-elder-2" },
+        { "event": "end", "node": "act-end-1" }
+      ],
+      "expectVariables": { "questActive": true }
+    },
+    {
+      "name": "Main Story: not brave enough to accept",
+      "projectFile": "../fixtures/demo.forge.json",
+      "variables": { "playerCourage": 4 },
+      "input": ["continue", { "choose": 0, "rejected": true }, 1, "continue", "continue"],
+      "expect": [
+        { "event": "line", "node": "char-hero" },
+        { "event": "line", "node": "char-elder", "choices": [{ "text": "I'm ready. Tell me more.", "available": false }, { "text": "I don't need your guidance.", "available": true }] },
+        { "event": "line", "node": "char-refuse" },
+        { "event": "line", "node": "char-elder-2" },
+        { "event": "end", "node": "act-end-1" }
+      ]
+    },
+    {
+      "name": "Combat: fight",
+      "projectFile": "../fixtures/demo.forge.json",
+      "start": "Combat",
+      "input": [0, "continue"],
+      "expect": [
+        { "event": "trigger", "node": "act-battle-music", "name": "PlayMusic", "params": { "track": "battle_theme", "volume": "0.8" }, "mode": "immediate" },
+        { "event": "line", "node": "char-guard", "speaker": "Guard", "text": "Halt! This area is off-limits. Turn back now.", "choices": [{ "text": "Fight!", "available": true }, { "text": "Back down", "available": true }] },
+        { "event": "line", "node": "char-fight", "text": "I won't back down. Draw your weapon!" },
+        { "event": "trigger", "node": "act-attack-anim", "name": "PlayAnimation", "params": { "clip": "attack" }, "mode": "beforeNext" },
+        { "event": "end", "node": "act-combat-end" }
+      ]
+    },
+    {
+      "name": "Combat: back down",
+      "projectFile": "../fixtures/demo.forge.json",
+      "start": "start-combat",
+      "input": [1, "continue"],
+      "expect": [
+        { "event": "trigger", "name": "PlayMusic" },
+        { "event": "line", "node": "char-guard" },
+        { "event": "line", "node": "char-surrender", "text": "You're right. I'll find another way." },
+        { "event": "end", "node": "act-retreat-end" }
+      ]
+    }
+  ]
+}

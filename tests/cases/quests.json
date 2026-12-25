@@ -1,0 +1,136 @@
+{
+  "title": "Quests",
+  "about": "Stages, advance and set, outcomes, and quest conditions on edges (spec §7).",
+  "cases": [
+    {
+      "name": "advance starts a quest, moves it on, and stops at an ending",
+      "project": {
+        "version": "1.6.0",
+        "quests": [{
+          "id": "q-key", "name": "Find the key", "stages": [
+            { "id": "st-search", "name": "Search the cellar" },
+            { "id": "st-found", "name": "Key found", "outcome": "success" },
+            { "id": "st-after", "name": "Never reached" }
+          ]
+        }],
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "adv1", "type": "action", "data": { "actionType": "setVariable", "label": "advance", "variableAction": { "variableId": "q-key", "operation": "advance" } } },
+          { "id": "adv2", "type": "action", "data": { "actionType": "setVariable", "label": "advance", "variableAction": { "variableId": "q-key", "operation": "advance" } } },
+          { "id": "adv3", "type": "action", "data": { "actionType": "setVariable", "label": "advance", "variableAction": { "variableId": "q-key", "operation": "advance" } } },
+          { "id": "a", "type": "character", "data": { "name": "Ann", "dialogue": "Done." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "adv1", "data": { "optionText": "" } },
+          { "id": "e2", "source": "adv1", "target": "adv2", "data": { "optionText": "" } },
+          { "id": "e3", "source": "adv2", "target": "adv3", "data": { "optionText": "" } },
+          { "id": "e4", "source": "adv3", "target": "a", "data": { "optionText": "" } }
+        ]
+      },
+      "input": ["continue"],
+      "expect": [
+        { "event": "quest", "name": "Find the key", "stage": "st-search", "stageName": "Search the cellar", "status": "active", "previous": "" },
+        { "event": "quest", "name": "Find the key", "stage": "st-found", "stageName": "Key found", "status": "succeeded", "previous": "st-search" },
+        { "event": "line", "node": "a" },
+        { "event": "end", "node": null }
+      ],
+      "expectQuests": { "Find the key": "st-found" }
+    },
+    {
+      "name": "set moves to a named stage, \"\" resets it, and an unknown stage changes nothing",
+      "project": {
+        "version": "1.6.0",
+        "quests": [{
+          "id": "q-war", "name": "The war", "stages": [
+            { "id": "st-1", "name": "Rumours" },
+            { "id": "st-lost", "name": "Defeat", "outcome": "failure" }
+          ]
+        }],
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "lose", "type": "action", "data": { "actionType": "setVariable", "label": "lose", "variableAction": { "variableId": "q-war", "operation": "set", "value": "st-lost" } } },
+          { "id": "bad", "type": "action", "data": { "actionType": "setVariable", "label": "bad", "variableAction": { "variableId": "q-war", "operation": "set", "value": "st-deleted" } } },
+          { "id": "reset", "type": "action", "data": { "actionType": "setVariable", "label": "reset", "variableAction": { "variableId": "q-war", "operation": "set", "value": "" } } },
+          { "id": "end", "type": "action", "data": { "actionType": "end", "label": "End" } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "lose", "data": { "optionText": "" } },
+          { "id": "e2", "source": "lose", "target": "bad", "data": { "optionText": "" } },
+          { "id": "e3", "source": "bad", "target": "reset", "data": { "optionText": "" } },
+          { "id": "e4", "source": "reset", "target": "end", "data": { "optionText": "" } }
+        ]
+      },
+      "input": [],
+      "expect": [
+        { "event": "quest", "name": "The war", "stage": "st-lost", "status": "failed", "previous": "" },
+        { "event": "quest", "name": "The war", "stage": "", "stageName": "", "status": "notStarted", "previous": "st-lost" },
+        { "event": "end", "node": "end" }
+      ],
+      "expectQuests": { "The war": "" }
+    },
+    {
+      "name": "Quest conditions gate choices",
+      "project": {
+        "version": "1.6.0",
+        "quests": [{
+          "id": "q-key", "name": "Find the key", "stages": [
+            { "id": "st-search", "name": "Search the cellar" },
+            { "id": "st-door", "name": "Open the door" },
+            { "id": "st-found", "name": "Key found", "outcome": "success" }
+          ]
+        }],
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "q", "type": "character", "data": { "name": "Ann", "dialogue": "Any news?" } },
+          { "id": "a", "type": "character", "data": { "name": "Ann", "dialogue": "Ok." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "q", "data": { "optionText": "" } },
+          { "id": "c1", "source": "q", "target": "a", "data": { "optionText": "not started", "conditionGroup": { "logic": "AND", "conditions": [{ "variableId": "q-key", "operator": "questNotStarted", "value": "" }] } } },
+          { "id": "c2", "source": "q", "target": "a", "data": { "optionText": "active", "conditionGroup": { "logic": "AND", "conditions": [{ "variableId": "q-key", "operator": "questActive", "value": "" }] } } },
+          { "id": "c3", "source": "q", "target": "a", "data": { "optionText": "at door", "conditionGroup": { "logic": "AND", "conditions": [{ "variableId": "q-key", "operator": "questAtStage", "value": "st-door" }] } } },
+          { "id": "c4", "source": "q", "target": "a", "data": { "optionText": "reached search", "conditionGroup": { "logic": "AND", "conditions": [{ "variableId": "q-key", "operator": "questReachedStage", "value": "st-search" }] } } },
+          { "id": "c5", "source": "q", "target": "a", "data": { "optionText": "not reached found", "conditionGroup": { "logic": "AND", "conditions": [{ "variableId": "q-key", "operator": "questNotReachedStage", "value": "st-found" }] } } },
+          { "id": "c6", "source": "q", "target": "a", "data": { "optionText": "succeeded", "conditionGroup": { "logic": "AND", "conditions": [{ "variableId": "q-key", "operator": "questSucceeded", "value": "" }] } } },
+          { "id": "c7", "source": "q", "target": "a", "data": { "optionText": "failed", "conditionGroup": { "logic": "AND", "conditions": [{ "variableId": "q-key", "operator": "questFailed", "value": "" }] } } },
+          { "id": "c8", "source": "q", "target": "a", "data": { "optionText": "reached a deleted stage", "conditionGroup": { "logic": "AND", "conditions": [{ "variableId": "q-key", "operator": "questReachedStage", "value": "st-deleted" }] } } }
+        ]
+      },
+      "variables": { "Find the key": "st-door" },
+      "input": [1, "continue"],
+      "expect": [
+        {
+          "event": "line", "node": "q", "choices": [
+            { "text": "not started", "available": false },
+            { "text": "active", "available": true },
+            { "text": "at door", "available": true },
+            { "text": "reached search", "available": true },
+            { "text": "not reached found", "available": true },
+            { "text": "succeeded", "available": false },
+            { "text": "failed", "available": false },
+            { "text": "reached a deleted stage", "available": false }
+          ]
+        },
+        { "event": "line", "node": "a" },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "A quest's value isn't interpolated: {quest names} stay as written",
+      "project": {
+        "version": "1.6.0",
+        "quests": [{ "id": "q-key", "name": "key", "stages": [{ "id": "st-1", "name": "One" }] }],
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "a", "type": "character", "data": { "name": "Ann", "dialogue": "Quest: {key}." } }
+        ],
+        "edges": [{ "id": "e1", "source": "s", "target": "a", "data": { "optionText": "" } }]
+      },
+      "input": ["continue"],
+      "expect": [
+        { "event": "line", "node": "a", "text": "Quest: {key}." },
+        { "event": "end", "node": null }
+      ]
+    }
+  ]
+}

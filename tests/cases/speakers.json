@@ -1,0 +1,61 @@
+{
+  "title": "Speakers and portraits",
+  "about": "Speaker names from the character library, portraits by emotion, and the line's voice-over fields (spec §8).",
+  "cases": [
+    {
+      "name": "The library sets the speaker, colour and portrait; the line's own portrait wins",
+      "project": {
+        "version": "1.6.0",
+        "characters": [{
+          "id": "char-ann", "name": "Ann the Brave", "color": "#e0a030", "description": "", "portrait": "https://example.com/ann.png",
+          "emotionPortraits": { "angry": "https://example.com/ann-angry.png" }, "tags": [], "voiceActor": "", "voiceNotes": ""
+        }],
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "plain", "type": "character", "data": { "characterId": "char-ann", "name": "Old name", "dialogue": "Hi.", "emotion": "" } },
+          { "id": "angry", "type": "character", "data": { "characterId": "char-ann", "name": "Ann the Brave", "dialogue": "Grr.", "emotion": "  Angry " } },
+          { "id": "sad", "type": "character", "data": { "characterId": "char-ann", "name": "Ann the Brave", "dialogue": "Oh.", "emotion": "sad" } },
+          { "id": "own", "type": "character", "data": { "characterId": "char-ann", "name": "Ann the Brave", "dialogue": "Look.", "emotion": "angry", "portrait": " https://example.com/special.png " } },
+          { "id": "vo", "type": "character", "data": { "characterId": "char-ann", "name": "Ann the Brave", "dialogue": "Recorded.", "voLineId": "ANN_001", "audioFile": "vo/ann_001.ogg", "attributes": { "camera": "close" } } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "plain", "data": { "optionText": "" } },
+          { "id": "e2", "source": "plain", "target": "angry", "data": { "optionText": "" } },
+          { "id": "e3", "source": "angry", "target": "sad", "data": { "optionText": "" } },
+          { "id": "e4", "source": "sad", "target": "own", "data": { "optionText": "" } },
+          { "id": "e5", "source": "own", "target": "vo", "data": { "optionText": "" } }
+        ]
+      },
+      "input": ["continue", "continue", "continue", "continue", "continue"],
+      "expect": [
+        { "event": "line", "node": "plain", "speaker": "Ann the Brave", "characterId": "char-ann", "color": "#e0a030", "portrait": "https://example.com/ann.png", "emotion": "" },
+        { "event": "line", "node": "angry", "portrait": "https://example.com/ann-angry.png", "emotion": "  Angry " },
+        { "event": "line", "node": "sad", "portrait": "https://example.com/ann.png" },
+        { "event": "line", "node": "own", "portrait": "https://example.com/special.png" },
+        { "event": "line", "node": "vo", "voLineId": "ANN_001", "audioFile": "vo/ann_001.ogg", "attributes": { "camera": "close" } },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "A line with no library character uses its own name and has no portrait",
+      "project": {
+        "version": "1.4.2",
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "a", "type": "character", "data": { "name": "Stranger", "dialogue": "Who, me?", "emotion": "angry" } },
+          { "id": "b", "type": "character", "data": { "characterId": "char-deleted", "name": "Ghost", "dialogue": "Boo." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "a", "data": { "optionText": "" } },
+          { "id": "e2", "source": "a", "target": "b", "data": { "optionText": "" } }
+        ]
+      },
+      "input": ["continue", "continue"],
+      "expect": [
+        { "event": "line", "node": "a", "speaker": "Stranger", "characterId": null, "color": null, "portrait": "" },
+        { "event": "line", "node": "b", "speaker": "Ghost", "characterId": "char-deleted", "color": null, "portrait": "" },
+        { "event": "end", "node": null }
+      ]
+    }
+  ]
+}

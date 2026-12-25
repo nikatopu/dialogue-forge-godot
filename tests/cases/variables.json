@@ -1,0 +1,158 @@
+{
+  "title": "Variables",
+  "about": "Set Variable nodes, the events they emit, interpolation in lines and choices, and values set by the game (spec §5, §6).",
+  "cases": [
+    {
+      "name": "Set Variable nodes change values and report each change",
+      "project": {
+        "version": "1.6.0",
+        "variables": [
+          { "id": "v-gold", "name": "gold", "type": "number", "defaultValue": 10 },
+          { "id": "v-brave", "name": "brave", "type": "boolean", "defaultValue": false },
+          { "id": "v-title", "name": "title", "type": "string", "defaultValue": "Nobody" }
+        ],
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "add", "type": "action", "data": { "actionType": "setVariable", "label": "+5", "variableAction": { "variableId": "v-gold", "operation": "add", "value": 5 } } },
+          { "id": "mul", "type": "action", "data": { "actionType": "setVariable", "label": "x2", "variableAction": { "variableId": "v-gold", "operation": "multiply", "value": 2 } } },
+          { "id": "tog", "type": "action", "data": { "actionType": "setVariable", "label": "toggle", "variableAction": { "variableId": "v-brave", "operation": "toggle" } } },
+          { "id": "set", "type": "action", "data": { "actionType": "setVariable", "label": "title", "variableAction": { "variableId": "v-title", "operation": "set", "value": "Knight" } } },
+          { "id": "a", "type": "character", "data": { "name": "Herald", "dialogue": "{title}, you carry {gold} gold. Brave: {brave}." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "add", "data": { "optionText": "" } },
+          { "id": "e2", "source": "add", "target": "mul", "data": { "optionText": "" } },
+          { "id": "e3", "source": "mul", "target": "tog", "data": { "optionText": "" } },
+          { "id": "e4", "source": "tog", "target": "set", "data": { "optionText": "" } },
+          { "id": "e5", "source": "set", "target": "a", "data": { "optionText": "" } }
+        ]
+      },
+      "input": ["continue"],
+      "expect": [
+        { "event": "variable", "name": "gold", "value": 15, "previous": 10 },
+        { "event": "variable", "name": "gold", "value": 30, "previous": 15 },
+        { "event": "variable", "name": "brave", "value": true, "previous": false },
+        { "event": "variable", "name": "title", "value": "Knight", "previous": "Nobody" },
+        { "event": "line", "node": "a", "text": "Knight, you carry 30 gold. Brave: true." },
+        { "event": "end", "node": null }
+      ],
+      "expectVariables": { "gold": 30, "brave": true, "title": "Knight" }
+    },
+    {
+      "name": "A change that leaves the value as it was reports nothing",
+      "project": {
+        "version": "1.6.0",
+        "variables": [{ "id": "v-gold", "name": "gold", "type": "number", "defaultValue": 10 }],
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "same", "type": "action", "data": { "actionType": "setVariable", "label": "=10", "variableAction": { "variableId": "v-gold", "operation": "set", "value": 10 } } },
+          { "id": "zero", "type": "action", "data": { "actionType": "setVariable", "label": "/0", "variableAction": { "variableId": "v-gold", "operation": "divide", "value": 0 } } },
+          { "id": "none", "type": "action", "data": { "actionType": "setVariable", "label": "unset" } },
+          { "id": "gone", "type": "action", "data": { "actionType": "setVariable", "label": "deleted var", "variableAction": { "variableId": "v-deleted", "operation": "set", "value": 1 } } },
+          { "id": "a", "type": "character", "data": { "name": "Ann", "dialogue": "{gold}" } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "same", "data": { "optionText": "" } },
+          { "id": "e2", "source": "same", "target": "zero", "data": { "optionText": "" } },
+          { "id": "e3", "source": "zero", "target": "none", "data": { "optionText": "" } },
+          { "id": "e4", "source": "none", "target": "gone", "data": { "optionText": "" } },
+          { "id": "e5", "source": "gone", "target": "a", "data": { "optionText": "" } }
+        ]
+      },
+      "input": ["continue"],
+      "expect": [
+        { "event": "line", "node": "a", "text": "10" },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "Values the game sets before start() are used, and the game's own changes aren't reported",
+      "project": {
+        "version": "1.6.0",
+        "variables": [
+          { "id": "v-name", "name": "playerName", "type": "string", "defaultValue": "Hero" },
+          { "id": "v-gold", "name": "gold", "type": "number", "defaultValue": 0 }
+        ],
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "a", "type": "character", "data": { "name": "Ann", "dialogue": "Hello, {playerName}. You have {gold} gold." } }
+        ],
+        "edges": [{ "id": "e1", "source": "s", "target": "a", "data": { "optionText": "" } }]
+      },
+      "variables": { "playerName": "Mira", "v-gold": 7 },
+      "input": ["continue"],
+      "expect": [
+        { "event": "line", "node": "a", "text": "Hello, Mira. You have 7 gold." },
+        { "event": "end", "node": null }
+      ],
+      "expectVariables": { "playerName": "Mira", "gold": 7 }
+    },
+    {
+      "name": "Choice text is interpolated too",
+      "project": {
+        "version": "1.6.0",
+        "variables": [{ "id": "v-price", "name": "price", "type": "number", "defaultValue": 12 }],
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "q", "type": "character", "data": { "name": "Merchant", "dialogue": "Buy it?" } },
+          { "id": "a", "type": "character", "data": { "name": "Merchant", "dialogue": "Thanks." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "q", "data": { "optionText": "" } },
+          { "id": "e2", "source": "q", "target": "a", "data": { "optionText": "Pay {price} gold ({missing})" } }
+        ]
+      },
+      "input": [0, "continue"],
+      "expect": [
+        { "event": "line", "node": "q", "choices": [{ "text": "Pay 12 gold ({missing})", "available": true }] },
+        { "event": "line", "node": "a" },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "Lists show their length, objects their fields",
+      "project": {
+        "version": "1.6.0",
+        "variables": [
+          { "id": "v-bag", "name": "bag", "type": "list", "defaultValue": ["rope", "lamp", "bread"] },
+          { "id": "v-pet", "name": "pet", "type": "object", "defaultValue": { "name": "Rex", "age": 3, "tags": ["good"] } }
+        ],
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "a", "type": "character", "data": { "name": "Ann", "dialogue": "{bag} items. {pet.name} is {pet.age}. {pet} {pet.tags} {pet.owner} {bag.0}" } }
+        ],
+        "edges": [{ "id": "e1", "source": "s", "target": "a", "data": { "optionText": "" } }]
+      },
+      "input": ["continue"],
+      "expect": [
+        { "event": "line", "node": "a", "text": "3 items. Rex is 3. [object] 1 {pet.owner} rope" },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "A float keeps its fraction; a whole number prints without one",
+      "project": {
+        "version": "1.6.0",
+        "variables": [
+          { "id": "v-speed", "name": "speed", "type": "float", "defaultValue": 1.5 },
+          { "id": "v-hp", "name": "hp", "type": "float", "defaultValue": 2.5 }
+        ],
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "d", "type": "action", "data": { "actionType": "setVariable", "label": "x2", "variableAction": { "variableId": "v-hp", "operation": "multiply", "value": 2 } } },
+          { "id": "a", "type": "character", "data": { "name": "Ann", "dialogue": "Speed {speed}, hp {hp}." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "d", "data": { "optionText": "" } },
+          { "id": "e2", "source": "d", "target": "a", "data": { "optionText": "" } }
+        ]
+      },
+      "input": ["continue"],
+      "expect": [
+        { "event": "variable", "name": "hp", "value": 5 },
+        { "event": "line", "node": "a", "text": "Speed 1.5, hp 5." },
+        { "event": "end", "node": null }
+      ]
+    }
+  ]
+}

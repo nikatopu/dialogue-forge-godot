@@ -1,0 +1,28 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  godot:
+    name: Godot ${{ matrix.godot }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        godot: ["4.3", "4.4.1"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Godot
+        run: |
+          curl -sSL --retry 5 -o godot.zip "https://github.com/godotengine/godot/releases/download/${{ matrix.godot }}-stable/Godot_v${{ matrix.godot }}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv Godot_v${{ matrix.godot }}-stable_linux.x86_64 godot
+      - name: Import the project
+        run: ./godot --headless --import || true
+      - name: Shared runtime cases
+        run: ./godot --headless -s tests/run_cases.gd
+      - name: Sample scene
+        run: ./godot --headless -s tests/run_sample.gd

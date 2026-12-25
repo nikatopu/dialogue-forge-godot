@@ -1,0 +1,590 @@
+{
+  "title": "Traversal",
+  "about": "Entry points, lines, choices, Branch nodes, automatic exits, jumps, ends and dead ends (spec §3).",
+  "cases": [
+    {
+      "name": "A straight line of nodes plays in order and ends at the End node",
+      "project": {
+        "version": "1.6.0",
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "a", "type": "character", "data": { "name": "Ann", "dialogue": "Hello." } },
+          { "id": "b", "type": "character", "data": { "name": "Bo", "dialogue": "Hi." } },
+          { "id": "end", "type": "action", "data": { "actionType": "end", "label": "Done" } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "a", "data": { "optionText": "" } },
+          { "id": "e2", "source": "a", "target": "b", "data": { "optionText": "" } },
+          { "id": "e3", "source": "b", "target": "end", "data": { "optionText": "" } }
+        ]
+      },
+      "input": ["continue", "continue"],
+      "expect": [
+        { "event": "line", "node": "a", "speaker": "Ann", "text": "Hello.", "choices": [] },
+        { "event": "line", "node": "b", "speaker": "Bo", "text": "Hi.", "choices": [] },
+        { "event": "end", "node": "end" }
+      ]
+    },
+    {
+      "name": "A line with no way out ends the dialogue with no End node",
+      "project": {
+        "version": "1.6.0",
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "a", "type": "character", "data": { "name": "Ann", "dialogue": "Last words." } }
+        ],
+        "edges": [{ "id": "e1", "source": "s", "target": "a", "data": { "optionText": "" } }]
+      },
+      "input": ["continue"],
+      "expect": [
+        { "event": "line", "node": "a", "text": "Last words.", "choices": [] },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "Edges and data can be missing: a minimal file still plays",
+      "project": {
+        "nodes": [
+          { "id": "a", "type": "character", "data": { "dialogue": "No name, no edge data." } },
+          { "id": "b", "type": "character", "data": { "name": "Bo" } }
+        ],
+        "edges": [{ "id": "e1", "source": "a", "target": "b" }]
+      },
+      "input": ["continue", "continue"],
+      "expect": [
+        { "event": "line", "node": "a", "speaker": "", "text": "No name, no edge data.", "emotion": "", "portrait": "", "characterId": null, "color": null, "choices": [] },
+        { "event": "line", "node": "b", "speaker": "Bo", "text": "" },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "With no Start node, play starts at the first node nothing leads to",
+      "project": {
+        "version": "1.6.0",
+        "nodes": [
+          { "id": "second", "type": "character", "data": { "name": "Bo", "dialogue": "Second." } },
+          { "id": "first", "type": "character", "data": { "name": "Ann", "dialogue": "First." } }
+        ],
+        "edges": [{ "id": "e1", "source": "first", "target": "second", "data": { "optionText": "" } }]
+      },
+      "input": ["continue", "continue"],
+      "expect": [
+        { "event": "line", "node": "first" },
+        { "event": "line", "node": "second" },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "With several Start nodes, the default is the first in the file",
+      "project": {
+        "version": "1.6.0",
+        "nodes": [
+          { "id": "s1", "type": "start", "data": { "name": "Chapter one" } },
+          { "id": "s2", "type": "start", "data": { "name": "Chapter two" } },
+          { "id": "a", "type": "character", "data": { "name": "Ann", "dialogue": "One." } },
+          { "id": "b", "type": "character", "data": { "name": "Bo", "dialogue": "Two." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s1", "target": "a", "data": { "optionText": "" } },
+          { "id": "e2", "source": "s2", "target": "b", "data": { "optionText": "" } }
+        ]
+      },
+      "input": ["continue"],
+      "expect": [
+        { "event": "line", "node": "a", "text": "One." },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "start() takes a Start node's name",
+      "project": {
+        "version": "1.6.0",
+        "nodes": [
+          { "id": "s1", "type": "start", "data": { "name": "Chapter one" } },
+          { "id": "s2", "type": "start", "data": { "name": "Chapter two" } },
+          { "id": "a", "type": "character", "data": { "name": "Ann", "dialogue": "One." } },
+          { "id": "b", "type": "character", "data": { "name": "Bo", "dialogue": "Two." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s1", "target": "a", "data": { "optionText": "" } },
+          { "id": "e2", "source": "s2", "target": "b", "data": { "optionText": "" } }
+        ]
+      },
+      "start": "Chapter two",
+      "input": ["continue"],
+      "expect": [
+        { "event": "line", "node": "b", "text": "Two." },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "start() takes any node's id",
+      "project": {
+        "version": "1.6.0",
+        "nodes": [
+          { "id": "s1", "type": "start", "data": { "name": "Main" } },
+          { "id": "a", "type": "character", "data": { "name": "Ann", "dialogue": "One." } },
+          { "id": "b", "type": "character", "data": { "name": "Bo", "dialogue": "Two." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s1", "target": "a", "data": { "optionText": "" } },
+          { "id": "e2", "source": "a", "target": "b", "data": { "optionText": "" } }
+        ]
+      },
+      "start": "b",
+      "input": ["continue"],
+      "expect": [
+        { "event": "line", "node": "b" },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "start() with an unknown name is refused",
+      "project": {
+        "version": "1.6.0",
+        "nodes": [{ "id": "s1", "type": "start", "data": { "name": "Main" } }],
+        "edges": []
+      },
+      "start": "Nowhere",
+      "startRejected": true,
+      "input": [],
+      "expect": []
+    },
+    {
+      "name": "Edges with option text are choices shown with the line",
+      "project": {
+        "version": "1.6.0",
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "q", "type": "character", "data": { "name": "Guard", "dialogue": "Who goes there?" } },
+          { "id": "friend", "type": "character", "data": { "name": "Guard", "dialogue": "Pass, friend." } },
+          { "id": "foe", "type": "character", "data": { "name": "Guard", "dialogue": "Then leave." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "q", "data": { "optionText": "" } },
+          { "id": "e2", "source": "q", "target": "friend", "data": { "optionText": "A friend." } },
+          { "id": "e3", "source": "q", "target": "foe", "data": { "optionText": "None of your business." } }
+        ]
+      },
+      "input": [1, "continue"],
+      "expect": [
+        { "event": "line", "node": "q", "choices": [{ "text": "A friend.", "available": true }, { "text": "None of your business.", "available": true }] },
+        { "event": "line", "node": "foe", "text": "Then leave.", "choices": [] },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "A line that leads to a Branch shows the Branch's options as its choices",
+      "project": {
+        "version": "1.6.0",
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "q", "type": "character", "data": { "name": "Elder", "dialogue": "Will you help?" } },
+          { "id": "br", "type": "action", "data": { "actionType": "branch", "label": "Player choice" } },
+          { "id": "yes", "type": "character", "data": { "name": "Hero", "dialogue": "Yes." } },
+          { "id": "no", "type": "character", "data": { "name": "Hero", "dialogue": "No." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "q", "data": { "optionText": "" } },
+          { "id": "e2", "source": "q", "target": "br", "data": { "optionText": "" } },
+          { "id": "e3", "source": "br", "target": "yes", "data": { "optionText": "I will." } },
+          { "id": "e4", "source": "br", "target": "no", "data": { "optionText": "I won't." } }
+        ]
+      },
+      "input": [0, "continue"],
+      "expect": [
+        { "event": "line", "node": "q", "choices": [{ "text": "I will.", "available": true, "edge": "e3" }, { "text": "I won't.", "available": true, "edge": "e4" }] },
+        { "event": "line", "node": "yes", "text": "Yes." },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "A Branch reached without a line before it is a choices step of its own",
+      "project": {
+        "version": "1.6.0",
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "br", "type": "action", "data": { "actionType": "branch", "label": "Pick a door" } },
+          { "id": "left", "type": "character", "data": { "name": "Narrator", "dialogue": "Left it is." } },
+          { "id": "right", "type": "character", "data": { "name": "Narrator", "dialogue": "Right it is." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "br", "data": { "optionText": "" } },
+          { "id": "e2", "source": "br", "target": "left", "data": { "optionText": "Left" } },
+          { "id": "e3", "source": "br", "target": "right", "data": { "optionText": "Right" } }
+        ]
+      },
+      "input": [1, "continue"],
+      "expect": [
+        { "event": "choices", "node": "br", "choices": [{ "text": "Left", "available": true }, { "text": "Right", "available": true }] },
+        { "event": "line", "node": "right" },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "A Branch always asks, even when its options have no text yet",
+      "project": {
+        "version": "1.6.0",
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "br", "type": "action", "data": { "actionType": "branch", "label": "Player choice" } },
+          { "id": "a", "type": "character", "data": { "name": "Ann", "dialogue": "A." } },
+          { "id": "b", "type": "character", "data": { "name": "Ann", "dialogue": "B." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "br", "data": { "optionText": "" } },
+          { "id": "e2", "source": "br", "target": "a", "data": { "optionText": "" } },
+          { "id": "e3", "source": "br", "target": "b", "data": { "optionText": "" } }
+        ]
+      },
+      "input": [1, "continue"],
+      "expect": [
+        { "event": "choices", "node": "br", "choices": [{ "text": "", "available": true }, { "text": "", "available": true }] },
+        { "event": "line", "node": "b" },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "A Branch with a single option still asks",
+      "project": {
+        "version": "1.6.0",
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "br", "type": "action", "data": { "actionType": "branch", "label": "Player choice" } },
+          { "id": "a", "type": "character", "data": { "name": "Ann", "dialogue": "A." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "br", "data": { "optionText": "" } },
+          { "id": "e2", "source": "br", "target": "a", "data": { "optionText": "Go on" } }
+        ]
+      },
+      "input": [0, "continue"],
+      "expect": [
+        { "event": "choices", "node": "br", "choices": [{ "text": "Go on", "available": true }] },
+        { "event": "line", "node": "a" },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "When one edge has text, every edge from that node is a choice",
+      "project": {
+        "version": "1.6.0",
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "q", "type": "character", "data": { "name": "Ann", "dialogue": "Well?" } },
+          { "id": "a", "type": "character", "data": { "name": "Ann", "dialogue": "A." } },
+          { "id": "b", "type": "character", "data": { "name": "Ann", "dialogue": "B." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "q", "data": { "optionText": "" } },
+          { "id": "e2", "source": "q", "target": "a", "data": { "optionText": "" } },
+          { "id": "e3", "source": "q", "target": "b", "data": { "optionText": "Say B" } }
+        ]
+      },
+      "input": [0, "continue"],
+      "expect": [
+        { "event": "line", "node": "q", "choices": [{ "text": "", "available": true }, { "text": "Say B", "available": true }] },
+        { "event": "line", "node": "a" },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "Edges without text are followed automatically: the first one whose conditions pass",
+      "project": {
+        "version": "1.6.0",
+        "variables": [{ "id": "v-gold", "name": "gold", "type": "number", "defaultValue": 3 }],
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "rich", "type": "character", "data": { "name": "Ann", "dialogue": "You're rich!" } },
+          { "id": "poor", "type": "character", "data": { "name": "Ann", "dialogue": "You're poor." } },
+          { "id": "any", "type": "character", "data": { "name": "Ann", "dialogue": "Hello, anyone." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "rich", "data": { "optionText": "", "conditionGroup": { "logic": "AND", "conditions": [{ "variableId": "v-gold", "operator": ">=", "value": 10 }] } } },
+          { "id": "e2", "source": "s", "target": "poor", "data": { "optionText": "", "conditionGroup": { "logic": "AND", "conditions": [{ "variableId": "v-gold", "operator": "<", "value": 10 }] } } },
+          { "id": "e3", "source": "s", "target": "any", "data": { "optionText": "" } }
+        ]
+      },
+      "input": ["continue"],
+      "expect": [
+        { "event": "line", "node": "poor" },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "Automatic exits read the variables set before start()",
+      "project": {
+        "version": "1.6.0",
+        "variables": [{ "id": "v-gold", "name": "gold", "type": "number", "defaultValue": 3 }],
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "rich", "type": "character", "data": { "name": "Ann", "dialogue": "You're rich!" } },
+          { "id": "poor", "type": "character", "data": { "name": "Ann", "dialogue": "You're poor." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "rich", "data": { "optionText": "", "conditionGroup": { "logic": "AND", "conditions": [{ "variableId": "v-gold", "operator": ">=", "value": 10 }] } } },
+          { "id": "e2", "source": "s", "target": "poor", "data": { "optionText": "", "conditionGroup": null } }
+        ]
+      },
+      "variables": { "gold": 25 },
+      "input": ["continue"],
+      "expect": [
+        { "event": "line", "node": "rich" },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "If no automatic exit passes, the dialogue ends",
+      "project": {
+        "version": "1.6.0",
+        "variables": [{ "id": "v-key", "name": "hasKey", "type": "boolean", "defaultValue": false }],
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "door", "type": "character", "data": { "name": "Narrator", "dialogue": "The door is locked." } },
+          { "id": "inside", "type": "character", "data": { "name": "Narrator", "dialogue": "You step inside." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "door", "data": { "optionText": "" } },
+          { "id": "e2", "source": "door", "target": "inside", "data": { "optionText": "", "conditionGroup": { "logic": "AND", "conditions": [{ "variableId": "v-key", "operator": "isTrue", "value": "" }] } } }
+        ]
+      },
+      "input": ["continue"],
+      "expect": [
+        { "event": "line", "node": "door", "choices": [] },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "Choices whose conditions fail are listed but not available",
+      "project": {
+        "version": "1.6.0",
+        "variables": [{ "id": "v-courage", "name": "courage", "type": "number", "defaultValue": 2 }],
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "q", "type": "character", "data": { "name": "Guard", "dialogue": "Halt!" } },
+          { "id": "fight", "type": "character", "data": { "name": "Hero", "dialogue": "Fight me." } },
+          { "id": "run", "type": "character", "data": { "name": "Hero", "dialogue": "I'm off." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "q", "data": { "optionText": "" } },
+          { "id": "e2", "source": "q", "target": "fight", "data": { "optionText": "Fight", "conditionGroup": { "logic": "AND", "conditions": [{ "variableId": "v-courage", "operator": ">=", "value": 5 }] } } },
+          { "id": "e3", "source": "q", "target": "run", "data": { "optionText": "Run" } }
+        ]
+      },
+      "input": [{ "choose": 0, "rejected": true }, 1, "continue"],
+      "expect": [
+        { "event": "line", "node": "q", "choices": [{ "text": "Fight", "available": false }, { "text": "Run", "available": true }] },
+        { "event": "line", "node": "run" },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "A line whose choices are all locked has no choices, and continuing ends the dialogue",
+      "project": {
+        "version": "1.6.0",
+        "variables": [{ "id": "v-courage", "name": "courage", "type": "number", "defaultValue": 0 }],
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "q", "type": "character", "data": { "name": "Guard", "dialogue": "Halt!" } },
+          { "id": "fight", "type": "character", "data": { "name": "Hero", "dialogue": "Fight me." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "q", "data": { "optionText": "" } },
+          { "id": "e2", "source": "q", "target": "fight", "data": { "optionText": "Fight", "conditionGroup": { "logic": "AND", "conditions": [{ "variableId": "v-courage", "operator": ">=", "value": 5 }] } } }
+        ]
+      },
+      "input": ["continue"],
+      "expect": [
+        { "event": "line", "node": "q", "choices": [] },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "A Branch whose options are all locked ends the dialogue",
+      "project": {
+        "version": "1.6.0",
+        "variables": [{ "id": "v-courage", "name": "courage", "type": "number", "defaultValue": 0 }],
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "br", "type": "action", "data": { "actionType": "branch", "label": "Choice" } },
+          { "id": "fight", "type": "character", "data": { "name": "Hero", "dialogue": "Fight me." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "br", "data": { "optionText": "" } },
+          { "id": "e2", "source": "br", "target": "fight", "data": { "optionText": "Fight", "conditionGroup": { "logic": "AND", "conditions": [{ "variableId": "v-courage", "operator": ">=", "value": 5 }] } } }
+        ]
+      },
+      "input": [],
+      "expect": [{ "event": "end", "node": null }]
+    },
+    {
+      "name": "continue() is refused when there are choices, and choose() when there are none",
+      "project": {
+        "version": "1.6.0",
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "q", "type": "character", "data": { "name": "Ann", "dialogue": "Pick." } },
+          { "id": "a", "type": "character", "data": { "name": "Ann", "dialogue": "A." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "q", "data": { "optionText": "" } },
+          { "id": "e2", "source": "q", "target": "a", "data": { "optionText": "A" } }
+        ]
+      },
+      "input": [{ "continue": true, "rejected": true }, { "choose": 5, "rejected": true }, 0, { "choose": 0, "rejected": true }, "continue", { "continue": true, "rejected": true }],
+      "expect": [
+        { "event": "line", "node": "q" },
+        { "event": "line", "node": "a", "choices": [] },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "A Start node with option text on its edges asks at the start",
+      "project": {
+        "version": "1.6.0",
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "a", "type": "character", "data": { "name": "Ann", "dialogue": "A." } },
+          { "id": "b", "type": "character", "data": { "name": "Ann", "dialogue": "B." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "a", "data": { "optionText": "Talk to Ann" } },
+          { "id": "e2", "source": "s", "target": "b", "data": { "optionText": "Talk to Ann again" } }
+        ]
+      },
+      "input": [0, "continue"],
+      "expect": [
+        { "event": "choices", "node": "s" },
+        { "event": "line", "node": "a" },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "A Jump with a target goes there and ignores its edges",
+      "project": {
+        "version": "1.6.0",
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "j", "type": "action", "data": { "actionType": "jump", "label": "Skip ahead", "jumpTarget": "far" } },
+          { "id": "near", "type": "character", "data": { "name": "Ann", "dialogue": "Near." } },
+          { "id": "far", "type": "character", "data": { "name": "Ann", "dialogue": "Far." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "j", "data": { "optionText": "" } },
+          { "id": "e2", "source": "j", "target": "near", "data": { "optionText": "" } }
+        ]
+      },
+      "input": ["continue"],
+      "expect": [
+        { "event": "line", "node": "far" },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "A Jump whose target is missing follows its edge",
+      "project": {
+        "version": "1.6.0",
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "j", "type": "action", "data": { "actionType": "jump", "label": "Loop", "jumpTarget": "deleted-node" } },
+          { "id": "near", "type": "character", "data": { "name": "Ann", "dialogue": "Near." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "j", "data": { "optionText": "" } },
+          { "id": "e2", "source": "j", "target": "near", "data": { "optionText": "" } }
+        ]
+      },
+      "input": ["continue"],
+      "expect": [
+        { "event": "line", "node": "near" },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "An edge to a node that doesn't exist ends the dialogue",
+      "project": {
+        "version": "1.6.0",
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "a", "type": "character", "data": { "name": "Ann", "dialogue": "A." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "a", "data": { "optionText": "" } },
+          { "id": "e2", "source": "a", "target": "gone", "data": { "optionText": "" } }
+        ]
+      },
+      "input": ["continue"],
+      "expect": [
+        { "event": "line", "node": "a" },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "A Custom action is reported and play moves on",
+      "project": {
+        "version": "1.6.0",
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "c", "type": "action", "data": { "actionType": "custom", "label": "Shake camera", "attributes": { "strength": 3 } } },
+          { "id": "a", "type": "character", "data": { "name": "Ann", "dialogue": "Whoa." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "c", "data": { "optionText": "" } },
+          { "id": "e2", "source": "c", "target": "a", "data": { "optionText": "" } }
+        ]
+      },
+      "input": ["continue"],
+      "expect": [
+        { "event": "action", "node": "c", "label": "Shake camera" },
+        { "event": "line", "node": "a" },
+        { "event": "end", "node": null }
+      ]
+    },
+    {
+      "name": "A loop of nodes with no line or choice is stopped with an error",
+      "project": {
+        "version": "1.6.0",
+        "variables": [{ "id": "v-n", "name": "n", "type": "number", "defaultValue": 0 }],
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "inc", "type": "action", "data": { "actionType": "custom", "label": "Spin" } },
+          { "id": "j", "type": "action", "data": { "actionType": "jump", "label": "Again", "jumpTarget": "inc" } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "inc", "data": { "optionText": "" } },
+          { "id": "e2", "source": "inc", "target": "j", "data": { "optionText": "" } }
+        ]
+      },
+      "startRejected": true,
+      "input": [],
+      "expect": null
+    },
+    {
+      "name": "Variables keep their values from one start() to the next",
+      "project": {
+        "version": "1.6.0",
+        "variables": [{ "id": "v-visits", "name": "visits", "type": "number", "defaultValue": 0 }],
+        "nodes": [
+          { "id": "s", "type": "start", "data": { "name": "Main" } },
+          { "id": "inc", "type": "action", "data": { "actionType": "setVariable", "label": "Count", "variableAction": { "variableId": "v-visits", "operation": "add", "value": 1 } } },
+          { "id": "a", "type": "character", "data": { "name": "Ann", "dialogue": "Visit {visits}." } }
+        ],
+        "edges": [
+          { "id": "e1", "source": "s", "target": "inc", "data": { "optionText": "" } },
+          { "id": "e2", "source": "inc", "target": "a", "data": { "optionText": "" } }
+        ]
+      },
+      "runs": 2,
+      "input": ["continue"],
+      "expect": [
+        { "event": "variable", "name": "visits", "value": 1, "previous": 0 },
+        { "event": "line", "node": "a", "text": "Visit 1." },
+        { "event": "end", "node": null },
+        { "event": "variable", "name": "visits", "value": 2, "previous": 1 },
+        { "event": "line", "node": "a", "text": "Visit 2." },
+        { "event": "end", "node": null }
+      ],
+      "expectVariables": { "visits": 2 }
+    }
+  ]
+}
